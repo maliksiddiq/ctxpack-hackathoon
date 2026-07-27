@@ -234,9 +234,9 @@ consistent with the spec throughout the build. All git commits were made by
 a human reviewing the work at each stage, not by the agent itself.
 
 For the specific prompts that shaped key decisions during the build, see
-[`PROMPTS.md`](./PROMPTS.md). For an honest account of what worked, what
+[`docs/PROMPTS.md`](./docs/PROMPTS.md). For an honest account of what worked, what
 broke, and what the agent got wrong along the way, see
-[`JOURNAL.md`](./JOURNAL.md).
+[`docs/JOURNAL.md`](./docs/JOURNAL.md).
 
 ---
 

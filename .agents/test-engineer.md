@@ -1,6 +1,6 @@
 # test-engineer.md
 
-**Mission:** Builds and runs test fixtures continuously as modules become testable; routes failures back to owning sub-agents via PLAN.md.
+**Mission:** Builds and runs test fixtures continuously as modules become testable; routes failures back to owning sub-agents via docs/PLAN.md.
 
 ## Owns (read/write)
 - `tests/` only (fixtures/ and test_*.py files)

@@ -4,8 +4,8 @@
 
 ## Owns (read/write)
 - `AGENTS.md`
-- `PROMPTS.md`
-- `JOURNAL.md`
+- `docs/PROMPTS.md`
+- `docs/JOURNAL.md`
 - Keeps `README.md` accurate
 
 ## Read-only access
@@ -18,7 +18,7 @@ Everything (read-only).
 None.
 
 ## Notes
-- Updates PROMPTS.md live, logging significant prompts as they happen.
+- Updates docs/PROMPTS.md live, logging significant prompts as they happen.
 - Finalizes AGENTS.md to reflect the real structure actually used.
-- Trims PROMPTS.md to its best 5 entries in Phase 10.
-- Writes JOURNAL.md answering all five required questions honestly.
+- Trims docs/PROMPTS.md to its best 5 entries in Phase 10.
+- Writes docs/JOURNAL.md answering all five required questions honestly.

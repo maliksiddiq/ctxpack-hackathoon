@@ -1,0 +1,32 @@
+{
+  "budget": 500,
+  "used": 335,
+  "included": [
+    {
+      "path": "src/main.py",
+      "tokens": 20,
+      "reason": "high relevance score"
+    },
+    {
+      "path": "docs/README.md",
+      "tokens": 14,
+      "reason": "high relevance score"
+    },
+    {
+      "path": "src/large_file.py",
+      "tokens": 177,
+      "reason": "high relevance score"
+    },
+    {
+      "path": "src/utils.py",
+      "tokens": 30,
+      "reason": "high relevance score"
+    }
+  ],
+  "excluded": [
+    {
+      "path": "package-lock.json",
+      "reason": "lockfile"
+    }
+  ]
+}

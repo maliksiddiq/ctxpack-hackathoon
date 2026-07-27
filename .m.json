@@ -1,0 +1,11 @@
+{
+  "budget": 1000,
+  "used": 29,
+  "included": [],
+  "excluded": [
+    {
+      "path": "(all files)",
+      "reason": "budget too small to include any content"
+    }
+  ]
+}

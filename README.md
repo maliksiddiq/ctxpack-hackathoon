@@ -1,84 +1,79 @@
-# ctxpack
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.10+-blue?style=flat-square" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/dependencies-none-brightgreen?style=flat-square" alt="No dependencies">
+  <img src="https://img.shields.io/badge/output-deterministic-orange?style=flat-square" alt="Deterministic">
+  <img src="https://img.shields.io/badge/runtime-offline-important?style=flat-square" alt="Offline">
+</p>
 
-**A context-packing CLI for AI coding assistants.**
+<h1 align="center">ctxpack</h1>
+<p align="center"><em>Context, intelligently packed — for AI coding assistants.</em></p>
 
-`ctxpack` solves a simple, recurring problem: an AI coding assistant pointed
-at a real repository can't read everything ΓÇö the context window is finite.
-Someone has to decide what goes in and what gets left out. Usually that
-"someone" is a developer manually copy-pasting files and guessing.
-
-`ctxpack` replaces the guessing. Give it a folder, a description of what
-you're trying to do, and a token budget ΓÇö it hands back a single markdown
-bundle containing the most relevant files, guaranteed to fit inside your
-budget, plus an honest, itemized account of what it left out and why.
+A CLI tool that scans a codebase, scores every file for relevance to your task, and packs the most important ones into a single markdown bundle — guaranteed to fit inside your token budget.
 
 ```bash
-ctxpack --path ./my-project --task "fix the auth token refresh bug" --budget 8000
+ctxpack --path ./src --task "fix auth token refresh" --budget 8000
 ```
 
-That's it ΓÇö the output is ready to paste straight into any AI assistant.
+---
+
+## Features
+
+- **Relevance scoring** — ranks files using filename, content, and file-type signals weighted against your task description
+- **Budget guarantee** — never exceeds your token limit; verified against the actual serialized output
+- **Smart truncation** — head+tail slicing keeps imports and concluding logic when a file doesn't fully fit
+- **Noise filtering** — pattern-based detection of binaries, lockfiles, generated code, minified files, and bytecode
+- **Full accounting** — JSON manifest records every file: included with reason, excluded with reason
+- **Zero dependencies** — Python 3.10+ stdlib only. Fully offline. Fully deterministic.
 
 ---
 
-## Why this exists
+## How It Works
 
-Large-language-model coding assistants are only as good as the context
-they're given. Feed them the wrong files and they reason about the wrong
-part of the codebase. Feed them too much and either it doesn't fit, or the
-signal drowns in noise (lockfiles, build artifacts, minified bundles).
-
-`ctxpack` automates the part a developer would otherwise do by hand:
-finding the files that actually matter for the task at hand, and packing as
-many of them as possible into a fixed budget ΓÇö intelligently, not just by
-truncating the first N files it happens to find.
-
----
-
-## What it does, step by step
-
-1. **Walks** the target folder recursively, considering every readable text
-   file, and prunes obvious noise directories (`.git`, `node_modules`,
-   `__pycache__`, build output, etc.) as it goes.
-2. **Filters** remaining files for file-level noise ΓÇö binary files,
-   lockfiles, minified/generated content, oversized files ΓÇö using
-   pattern- and content-based heuristics, never a brittle hardcoded
-   filename list.
-3. **Scores** every surviving file for relevance to your `--task`
-   description, using a weighted blend of filename/path match, content
-   keyword overlap, and file-type priority (source code ranks above config,
-   which ranks above raw data files).
-4. **Packs** files into the token budget in ranked order. If the
-   highest-ranked file doesn't fully fit, it's intelligently
-   head-and-tail-truncated rather than dropped outright, so you still get
-   its imports/signatures *and* its concluding logic.
-5. **Assembles** a single markdown bundle ΓÇö optionally prefaced with a
-   lightweight project structure overview if the budget can afford it ΓÇö
-   and a JSON manifest that accounts for every single file considered:
-   included with its token cost and the reason it was chosen, or excluded
-   with the specific reason it wasn't.
-
-The tool is **fully deterministic**: run the same command twice against the
-same folder and you get byte-identical output. It's also **fully offline**
-ΓÇö no network calls, no external AI calls, standard library only.
+```mermaid
+flowchart TD
+    A["`**ctxpack --path P --task T --budget B**`"] --> B["`**cli.py**
+    Parse & validate args`"]
+    B --> C["`**walker.py**
+    Recursively scan directory,
+    prune noise dirs`"]
+    C --> D["`**noise.py**
+    Filter binary, lockfile,
+    minified, generated files`"]
+    D --> E["`**ranker.py**
+    Score every file on
+    0–100 for task relevance`"]
+    E --> F["`**packer.py**
+    Greedy budget packing
+    + head/tail truncation`"]
+    F --> G["`**bundler.py**
+    Orchestrate pipeline,
+    track remaining budget`"]
+    G --> H["`**formatter.py**
+    Assemble markdown bundle
+    + directory tree`"]
+    G --> I["`**manifest.py**
+    Build JSON manifest
+    with full accounting`"]
+    H & I --> J["`**Output**
+    Bundle → stdout/file
+    Manifest → file/stderr`"]
+```
 
 ---
 
 ## Installation
 
-Requires **Python 3.10+**. No third-party dependencies ΓÇö nothing to `pip
-install`.
-
 ```bash
-git clone <this-repo-url>
-cd ctxpack
-python ctxpack.py --path . --task "example task" --budget 2000
+git clone https://github.com/maliksiddiq/ctxpack-hackathoon.git
+cd ctxpack-hackathoon
+python ctxpack.py --path . --task "example" --budget 2000
 ```
 
-That's the whole setup. If you'd rather install it as a command:
+Optionally install as a command:
 
 ```bash
 pip install --editable .
-ctxpack --path . --task "example task" --budget 2000
+ctxpack --path . --task "example" --budget 2000
 ```
 
 ---
@@ -86,175 +81,143 @@ ctxpack --path . --task "example task" --budget 2000
 ## Usage
 
 ```
-ctxpack --path <folder> --task "<task description>" --budget <int> [--out <file>] [--manifest <file>]
+ctxpack --path <folder> --task "<description>" --budget <int> [--out <file>] [--manifest <file>]
 ```
 
 | Flag | Required | Description |
 |---|---|---|
-| `--path` | Yes | Folder to pack. Must exist and be readable. |
-| `--task` | Yes | Free-text description of what you're trying to do. Drives relevance scoring. |
-| `--budget` | Yes | Maximum tokens for the entire bundle output, including headers and formatting. |
-| `--out` | No | Write the bundle to this file. Defaults to stdout. |
-| `--manifest` | No | Write the manifest JSON to this file. Defaults to a one-line summary on stderr. |
+| `--path` | Yes | Folder to scan |
+| `--task` | Yes | Task description driving relevance scoring |
+| `--budget` | Yes | Max tokens for the bundle (positive integer) |
+| `--out` | No | Write bundle to file (default: stdout) |
+| `--manifest` | No | Write JSON manifest to file (default: stderr summary) |
 
-### Exit codes
-
-| Code | Meaning |
-|---|---|
-| `0` | Success |
-| `1` | Invalid arguments (missing flag, bad `--budget` value) |
-| `2` | `--path` not found, not a directory, or unreadable |
+**Exit codes:** `0` success · `1` invalid args · `2` path error
 
 ### Examples
 
-Pack a bundle to a file, with a manifest alongside it:
-
 ```bash
-ctxpack --path ./src --task "add rate limiting to the API" --budget 12000 \
+# Quick scan — output to stdout, summary to stderr
+ctxpack --path . --task "understand ranking" --budget 4000
+
+# Save bundle and manifest alongside each other
+ctxpack --path ./src --task "add rate limiting" --budget 12000 \
   --out context.md --manifest manifest.json
-```
 
-Quick look at what would be selected, without writing files:
-
-```bash
-ctxpack --path . --task "understand the ranking algorithm" --budget 4000
+# Fully deterministic output (set timestamp)
+SOURCE_DATE_EPOCH=1710000000 ctxpack --path . --task "test" --budget 1000 --out out.md
 ```
 
 ---
 
-## How ranking actually works
+## Project Structure
 
-Every candidate file gets a relevance score out of 100, built from three
-weighted signals:
+```
+ctxpack/
+├── ctxpack.py          # CLI entry point
+├── ctxpack/
+│   ├── cli.py          # Arg parsing, error handling
+│   ├── walker.py       # Recursive file discovery + noise directory pruning
+│   ├── noise.py        # File-level noise heuristics
+│   ├── tokenizer.py    # Token counting: ceil(len(text)/4)
+│   ├── ranker.py       # Multi-signal relevance scoring
+│   ├── packer.py       # Budget packing + head/tail truncation
+│   ├── bundler.py      # Pipeline orchestrator
+│   ├── formatter.py    # Markdown bundle + directory tree
+│   ├── manifest.py     # JSON manifest construction
+│   └── types.py        # Shared dataclasses
+├── tests/              # stdlib unittest suite (20 tests)
+├── sample_project/     # Test fixture
+├── SPEC.md             # Full technical specification
+├── docs/               # Build-process documentation
+└── AGENTS.md           # Agent structure used during development
+```
 
-- **Filename/path match (30%)** ΓÇö does the task mention words that appear
-  in the file's name or path?
-- **Content keyword overlap (50%)** ΓÇö how often do task keywords appear in
-  the file's content, normalized so long files don't win purely on volume?
-- **File-type priority (20%)** ΓÇö entry points and docs rank highest, then
-  general source code, then config files, then raw data files.
+### How the modules connect
 
-Files are then packed into the budget greedily in ranked order. This
-approach was chosen over alternatives like import-graph analysis (too
-complex to implement correctly with the standard library alone, and
-language-specific) or pure filename matching (too shallow ΓÇö it misses
-important files with generic names). Full reasoning and the rejected
-alternatives are documented in `SPEC.md`.
-
----
-
-## How truncation works
-
-If the top-ranked file doesn't fully fit in the remaining budget, `ctxpack`
-doesn't just skip it. It takes a **head-and-tail slice** ΓÇö roughly the
-first and last portions of the file ΓÇö because the head usually carries
-imports and signatures while the tail often carries a file's concluding
-logic or entry point. A file only gets excluded outright if it's more than
-3├ù the remaining budget, at which point even a slice wouldn't add enough
-signal to be worth the overhead.
-
----
-
-## How noise is detected
-
-Rather than hardcoding a list of filenames (which breaks the moment a new
-tool invents a new lockfile format), `ctxpack` detects noise structurally:
-
-- Known tooling directories (`.git`, `node_modules`, `__pycache__`, build
-  output, etc.) are pruned at every depth.
-- Binary files are detected by content (null bytes / non-printable ratio),
-  not extension.
-- Minified or bundled files are detected by content shape ΓÇö high entropy
-  and long average line length.
-- Generated files are detected by scanning for common markers like "do not
-  edit" or "auto-generated" near the top of the file.
-- Lockfiles are matched by pattern (`*.lock`, known exact names), not a
-  fixed enumerated list.
-
-Every excluded file is recorded in the manifest with the specific reason it
-was filtered out.
+| Module | Role |
+|---|---|
+| **walker.py** | Walks the target folder, prunes `.git`/`node_modules`/`__pycache__` etc., returns `list[FileCandidate]` |
+| **noise.py** | Filters files by 8 heuristics (binary, lockfile, minified, generated, bytecode, oversized, non-UTF-8, unreadable) |
+| **ranker.py** | Scores each file 0–100 using 30% filename + 50% content + 20% file-type priority. Tie-breaks by depth then path |
+| **packer.py** | Greedy packing in rank order. If a file doesn't fit: head+tail truncate if ≤3× remaining, else skip |
+| **bundler.py** | Orchestrates walk → noise → rank → pack → format → manifest in sequence |
+| **formatter.py** | Produces markdown with header, optional directory tree, and file sections with syntax-highlighted code blocks |
+| **manifest.py** | Outputs JSON with `budget`, `used`, `included[]`, `excluded[]` — covers 100% of files |
 
 ---
 
-## The manifest
+## Example Output
 
-Every run produces a manifest accounting for **100% of files considered** ΓÇö
-nothing is silently dropped:
+```markdown
+# ctxpack bundle
+# Task: fix auth token refresh
+# Budget: 8000 tokens | Used: 7912 tokens
+# Generated: 2026-07-27T14:23:03+00:00
 
+## Project Structure
+src/
+  auth/
+    token_manager.py
+    refresh_handler.py
+  utils/
+    http_client.py
+README.md
+
+---
+
+## File: src/auth/token_manager.py
+<!-- tokens: 812 -->
+```python
+class TokenManager:
+    def refresh(self):
+        ...
+```
+---
+```
+
+**Manifest excerpt:**
 ```json
 {
   "budget": 8000,
   "used": 7912,
   "included": [
-    {"path": "src/ranker.py", "tokens": 812, "reason": "high keyword overlap with task, primary source file"}
+    {"path": "src/token_manager.py", "tokens": 812, "reason": "high relevance score"}
   ],
   "excluded": [
-    {"path": "package-lock.json", "reason": "noise: lockfile pattern detected"},
-    {"path": "assets/logo.png", "reason": "binary file: null bytes detected"}
+    {"path": "package-lock.json", "reason": "lockfile"},
+    {"path": "logo.png", "reason": "binary file"}
   ]
 }
 ```
 
 ---
 
-## Project structure
+## Roadmap
 
-```
-ctxpack/
-  cli.py          # argument parsing, exit codes, top-level error handling
-  walker.py       # recursive file discovery + directory-level noise pruning
-  noise.py        # file-level noise detection heuristics
-  tokenizer.py    # the fixed token-counting rule used everywhere
-  ranker.py       # multi-signal relevance scoring
-  packer.py       # budget-aware file selection + truncation policy
-  bundler.py      # ties selection + formatting together, tracks budget usage
-  formatter.py    # markdown bundle formatting, directory tree generation
-  manifest.py     # manifest construction and JSON/stderr output
-ctxpack.py        # CLI entry point
-tests/            # stdlib unittest-based test suite covering edge cases
-```
+- [ ] `.gitignore` support during directory walking
+- [ ] Language-aware import-graph ranking (Python, Go, Rust)
+- [ ] Configuration file (`.ctxpack.yml`) for project defaults
+- [ ] Additional output formats (JSON, plain text)
 
 ---
 
-## How this project was built
+## Contributing
 
-This project was built using spec-driven development: the full technical
-specification ΓÇö including every design decision and the alternatives that
-were rejected and why ΓÇö was written **before** any code, and lives in
-[`SPEC.md`](./SPEC.md). That file was the first commit in this repository's
-history.
-
-The build itself was carried out by an AI coding agent operating under a
-small internal division of labor (documented in [`AGENTS.md`](./AGENTS.md)
-and the `.agents/` directory): a coordinating agent broke the work into
-focused sub-agents, each responsible for one part of the system (core
-pipeline, ranking logic, noise/truncation/safety, testing, documentation),
-each following a written "skill" reference for its area so behavior stayed
-consistent with the spec throughout the build. All git commits were made by
-a human reviewing the work at each stage, not by the agent itself.
-
-For the specific prompts that shaped key decisions during the build, see
-[`docs/PROMPTS.md`](./docs/PROMPTS.md). For an honest account of what worked, what
-broke, and what the agent got wrong along the way, see
-[`docs/JOURNAL.md`](./docs/JOURNAL.md).
-
----
-
-## Constraints and design principles
-
-- **Python standard library only** ΓÇö no third-party dependencies, by
-  design, to force real selection logic rather than an imported shortcut.
-- **Fully offline** ΓÇö no network calls at runtime, and no calls to any AI
-  API from within `ctxpack` itself. File content is always treated as
-  inert data to be packed, never as instructions to follow ΓÇö this matters
-  for files that contain text specifically designed to manipulate an AI
-  reader.
-- **Deterministic** ΓÇö identical input always produces identical output,
-  which makes `ctxpack` safe to use in reproducible pipelines and easy to
-  diff/verify.
+1. Read [`SPEC.md`](./SPEC.md) — it documents every design decision and rejected alternative.
+2. Run tests with `python -m unittest discover tests/ -v`
+3. No third-party dependencies in `ctxpack/` or `tests/`.
+4. All output-affecting iteration must be explicitly sorted (determinism guarantee).
+5. Submit a PR with a clear description of the change.
 
 ---
 
 ## License
 
-Add your preferred license here before publishing.
+MIT. Add a `LICENSE` file before publishing.
+
+---
+
+<p align="center">
+  Built with spec-driven development. <a href="./SPEC.md">SPEC.md</a> was the first commit.
+</p>

@@ -221,3 +221,4 @@ MIT. Add a `LICENSE` file before publishing.
 <p align="center">
   Built with spec-driven development. <a href="./SPEC.md">SPEC.md</a> was the first commit.
 </p>
+
